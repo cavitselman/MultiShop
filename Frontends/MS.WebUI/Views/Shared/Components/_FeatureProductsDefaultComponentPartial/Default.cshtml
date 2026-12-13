@@ -1,36 +1,86 @@
 ﻿@model List<ResultProductDto>
+@using System.Globalization
+@using MS.WebUI.Controllers
+
+@{
+    var trCulture = new CultureInfo("tr-TR");
+}
 
 <div class="container-fluid pt-5 pb-3">
-    <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4"><span class="bg-secondary pr-3">Öne Çıkan Ürünler</span></h2>
+    <h2 class="section-title position-relative text-uppercase mx-xl-5 mb-4">
+        <span class="bg-secondary pr-3">Öne Çıkan Ürünler</span>
+    </h2>
     <div class="row px-xl-5">
         @foreach (var item in Model)
         {
-            decimal x = ((item.ProductPrice / 100) * 15) + item.ProductPrice;
-            <div class="col-lg-3 col-md-4 col-sm-6 pb-1">
-                <div class="product-item bg-light mb-4">
-                    <div class="product-img position-relative overflow-hidden">
-                        <img class="img-fluid w-100" style="height:240px" src="@item.ProductImageUrl" alt="">
-                        <div class="product-action">
-                            <a class="btn btn-outline-dark btn-square" href="/ShoppingCart/AddBasketItem/@item.ProductId"><i class="fa fa-shopping-cart"></i></a>
-                            <a class="btn btn-outline-dark btn-square" href=""><i class="far fa-heart"></i></a>
-                            <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-sync-alt"></i></a>
-                            <a class="btn btn-outline-dark btn-square" href=""><i class="fa fa-search"></i></a>
+            int discountRate = ShoppingCartController.GetCategoryDiscountRate(item.CategoryId);
+            decimal discountedPrice = Math.Round(item.ProductPrice * (100 - discountRate) / 100m, 2);
+            var discountedParts = discountedPrice.ToString("N2", trCulture).Split(',');
+            decimal installmentPrice = discountedPrice / 3m;
+
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="ms-product-card">
+                    <div>
+                        <!-- Görsel Katmanı + Üst Katmanda Favori Butonu -->
+                        <div class="ms-product-img-wrap">
+                            <a href="/ProductList/ProductDetail/@item.ProductId" class="ms-product-img-link" title="Ürün Detayına Git">
+                                <img src="@item.ProductImageUrl" alt="@item.ProductName" />
+                            </a>
+
+                            <button type="button"
+                                    class="ms-fav-btn"
+                                    data-product-id="@item.ProductId"
+                                    data-product-name="@item.ProductName"
+                                    data-product-price="@discountedPrice.ToString(CultureInfo.InvariantCulture)"
+                                    data-product-image="@item.ProductImageUrl"
+                                    title="Favorilere Ekle">
+                                <i class="far fa-heart"></i>
+                            </button>
+                        </div>
+
+                        <!-- Ürün İsmi (Detaya Gider) -->
+                        <a href="/ProductList/ProductDetail/@item.ProductId" class="ms-product-title" title="Ürün Detayına Git">
+                            @item.ProductName
+                        </a>
+
+                        <!-- Değerlendirme / Yorum Sayısı -->
+                        <div class="d-flex align-items-center mb-2" style="gap: 4px; font-size: 12px;">
+                            <i class="fa fa-star" style="color: #ff6000;"></i>
+                            <span class="text-white font-weight-bold">4,8</span>
+                            <span style="color: #9e9e9e;">(@item.CommentCount)</span>
+                        </div>
+
+                        <!-- Taksit Bilgisi -->
+                        <div class="ms-card-installment">
+                            Peşin fiyatına 3 x @installmentPrice.ToString("N2", trCulture)₺
                         </div>
                     </div>
-                    <div class="text-center py-4">
-                        <a class="h6 text-decoration-none text-truncate" href="/ProductList/ProductDetail/@item.ProductId">@item.ProductName</a>
-                        <div class="d-flex align-items-center justify-content-center mt-2">
-                            <h5>@item.ProductPrice.ToString("N2")₺</h5><h6 class="text-muted ml-2"><del>@x.ToString("N2")₺</del></h6>
+
+                    <!-- Tamamı Tıklanabilir "Sepete Özel" Fiyat & Sepete Ekle Alanı -->
+                    <a href="/ShoppingCart/AddBasketItem/@item.ProductId"
+                       class="ms-product-footer-btn"
+                       title="Sepete Ekle">
+                        <div class="d-flex align-items-center" style="gap: 8px;">
+                            <div class="ms-sepete-ozel-tag">
+                                <span>Sepete</span>
+                                <span>özel</span>
+                            </div>
+
+                            <div>
+                                <div class="d-flex align-items-center" style="gap: 5px; margin-bottom: 2px;">
+                                    <span class="ms-old-price">@item.ProductPrice.ToString("N2", trCulture) ₺</span>
+                                    <span class="ms-discount-pill">%@discountRate</span>
+                                </div>
+                                <div class="ms-new-price">
+                                    <span class="ms-price-main">@discountedParts[0]</span><span class="ms-price-dec">,@discountedParts[1] ₺</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="d-flex align-items-center justify-content-center mb-1">
-                            <small class="fa fa-star text-primary mr-1"></small>
-                            <small class="fa fa-star text-primary mr-1"></small>
-                            <small class="fa fa-star text-primary mr-1"></small>
-                            <small class="fa fa-star text-primary mr-1"></small>
-                            <small class="fa fa-star text-primary mr-1"></small>
-                            <small>(@item.CommentCount)</small>
+
+                        <div class="ms-footer-cart-icon">
+                            <i class="fas fa-cart-plus"></i>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </div>
         }

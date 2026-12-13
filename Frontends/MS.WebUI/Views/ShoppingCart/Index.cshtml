@@ -1,17 +1,20 @@
-﻿
+﻿@model BasketTotalDto
+
 @{
     ViewData["Title"] = "Index";
     Layout = "~/Views/UILayout/_UILayout.cshtml";
+    bool hasItems = Model?.BasketItems != null && Model.BasketItems.Any();
 }
 
 <div class="container-fluid">
-    <div class="row px-xl-5">
+    <div class="row px-xl-5 @(hasItems ? "" : "justify-content-center")">
 
         @await Component.InvokeAsync("_ShoppingCartProductListComponentPartial")
 
-        @await Component.InvokeAsync("_ShoppingCartDiscountCouponComponentPartial")
+        @if (hasItems)
+        {
+            @await Component.InvokeAsync("_ShoppingCartDiscountCouponComponentPartial")
+        }
 
-        @* @await Html.PartialAsync("~/Views/Discount/ConfirmDiscountCoupon.cshtml") *@
-        
     </div>
 </div>

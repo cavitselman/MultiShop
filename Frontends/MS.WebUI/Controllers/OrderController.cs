@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MS.DtoL.OrderDtos.OrderAddressDtos;
 using MS.WebUI.Services.Interfaces;
 using MS.WebUI.Services.OrderServices.OrderAddressServices;
 
 namespace MS.WebUI.Controllers
 {
+    [Authorize]
     public class OrderController : Controller
     {
         private readonly IOrderAddressService _orderAddressService;

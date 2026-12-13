@@ -13,6 +13,7 @@ namespace MS.WebUI.Controllers
         {
             _httpClientFactory = httpClientFactory;
         }
+
         public IActionResult Index(string id)
         {
             ViewBag.directory1 = "Ana Sayfa";
@@ -21,14 +22,16 @@ namespace MS.WebUI.Controllers
             ViewBag.i = id;
             return View();
         }
+
         public IActionResult Category(string id)
         {
             ViewBag.directory1 = "Ana Sayfa";
             ViewBag.directory2 = "Ürünler";
             ViewBag.directory3 = "Ürün Listesi";
             ViewBag.i = id;
-            return View();
+            return View("Index");
         }
+
         public IActionResult ProductDetail(string id)
         {
             ViewBag.directory1 = "Ana Sayfa";

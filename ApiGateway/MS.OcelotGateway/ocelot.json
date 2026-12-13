@@ -15,7 +15,7 @@
       "UpstreamScheme": "http",
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "OcelotAuthenticationScheme",
-        "AllowedScopes": [ "CatalogFullPermission" ]
+        "AllowedScopes": [ "CatalogFullPermission", "CatalogReadPermission" ]
       }
     },
 

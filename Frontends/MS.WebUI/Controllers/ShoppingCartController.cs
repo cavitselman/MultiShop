@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MS.DtoL.BasketDtos;
 using MS.DtoL.OrderDtos.OrderDetailDtos;
 using MS.DtoL.OrderDtos.OrderOrderingDtos;
@@ -36,57 +37,86 @@ namespace MS.WebUI.Controllers
 
             // Toplam fiyat ve KDV hesaplama
             ViewBag.total = values.TotalPrice;
-            ViewBag.tax = values.TotalPrice * 0.10m; // KDV %10
-            ViewBag.totalPriceWithTax = values.TotalPrice + ViewBag.tax;
 
-            // İndirim hesaplama
-            if (discountRate > 0)
-            {
-                ViewBag.discountAmount = values.TotalPrice * (discountRate / 100m);
-                ViewBag.totalNewPriceWithDiscount = ViewBag.totalPriceWithTax - ViewBag.discountAmount;
-            }
-            else
-            {
-                ViewBag.totalNewPriceWithDiscount = ViewBag.totalPriceWithTax;
-            }
+            decimal discountAmount = discountRate > 0 ? values.TotalPrice * (discountRate / 100m) : 0m;
+            decimal totalAfterDiscount = values.TotalPrice - discountAmount;
 
-            // Kargo ücreti hesaplama
-            ViewBag.shippingFee = ViewBag.totalNewPriceWithDiscount > 500 ? 0 : 50;
-            ViewBag.shippingNote = ViewBag.shippingFee == 0 ? "500₺ ve Üzeri Kargo Bedava (Satıcı Karşılar)" : "";
-            ViewBag.totalAmount = ViewBag.totalNewPriceWithDiscount + ViewBag.shippingFee;
+            ViewBag.discountAmount = discountAmount;
+            ViewBag.totalNewPriceWithDiscount = totalAfterDiscount;
+            ViewBag.tax = totalAfterDiscount - (totalAfterDiscount / 1.10m); // Bilgi amaçlı dahil KDV (%10)
 
+            ViewBag.shippingFee = (totalAfterDiscount == 0 || totalAfterDiscount >= 500m) ? 0m : 49.90m;
+            ViewBag.shippingNote = ViewBag.shippingFee == 0 && totalAfterDiscount > 0
+                ? "500₺ ve Üzeri Kargo Bedava (Satıcı Karşılar)"
+                : "";
+            ViewBag.totalAmount = totalAfterDiscount + ViewBag.shippingFee;
             return View(values);
         }
 
-
-        public async Task<IActionResult> AddBasketItem(string id)
+        public async Task<IActionResult> AddBasketItem(string id, int quantity = 1, bool includeRelated = false)
         {
             var values = await _productService.GetByIdProductAsync(id);
-            var basket = await _basketService.GetBasket();
+            int discountRate = GetCategoryDiscountRate(values.CategoryId);
+            decimal discountedPrice = Math.Round(values.ProductPrice * (100 - discountRate) / 100m, 2);
 
-            var existingItem = basket.BasketItems.FirstOrDefault(x => x.ProductId == values.ProductId);
+            var item = new BasketItemDto
+            {
+                ProductId = values.ProductId,
+                ProductName = values.ProductName,
+                Price = discountedPrice,
+                Quantity = quantity > 0 ? quantity : 1,
+                ProductImageUrl = values.ProductImageUrl
+            };
 
-            if (existingItem != null)
+            await _basketService.AddBasketItem(item);
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
             {
-                existingItem.Quantity += 1;
-                await _basketService.UpdateBasketItem(existingItem);
-            }
-            else
-            {
-                var newItem = new BasketItemDto
+                var basket = await _basketService.GetBasket();
+                int basketCount = basket?.BasketItems?.Sum(x => x.Quantity) ?? 0;
+
+                object? relatedProducts = null;
+                if (includeRelated)
                 {
-                    ProductId = values.ProductId,
-                    ProductName = values.ProductName,
-                    Price = values.ProductPrice,
-                    Quantity = 1,
-                    ProductImageUrl = values.ProductImageUrl
-                };
-                await _basketService.AddBasketItem(newItem);
+                    try
+                    {
+                        var allProducts = await _productService.GetAllProductAsync();
+                        relatedProducts = allProducts?
+                            .Where(p => p.ProductId != id)
+                            .Take(4)
+                            .Select(p =>
+                            {
+                                int relRate = GetCategoryDiscountRate(p.CategoryId);
+                                decimal relPrice = Math.Round(p.ProductPrice * (100 - relRate) / 100m, 2);
+                                return new
+                                {
+                                    productId = p.ProductId,
+                                    productName = p.ProductName,
+                                    productPrice = relPrice,
+                                    productImageUrl = p.ProductImageUrl
+                                };
+                            })
+                            .ToList();
+                    }
+                    catch
+                    {
+                        relatedProducts = new List<object>();
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    basketCount,
+                    productName = values.ProductName,
+                    productImageUrl = values.ProductImageUrl,
+                    productPrice = discountedPrice,
+                    relatedProducts
+                });
             }
 
-            return Redirect("/ShoppingCart/Index");
+            return RedirectToAction("Index");
         }
-
 
         [HttpPost]
         public async Task<IActionResult> UpdateQuantity(string productId, int quantity)
@@ -107,16 +137,15 @@ namespace MS.WebUI.Controllers
 
             // Güncellenmiş değerleri hesapla
             var total = basket.BasketItems.Sum(x => x.Price * x.Quantity);
-            var tax = total * 0.10m; // KDV %10
-            var totalWithTax = total + tax;
-            var shippingFee = totalWithTax > 500 ? 0 : 50;
-            var totalAmount = totalWithTax + shippingFee;
+            var tax = total - (total / 1.10m);
+            var shippingFee = total >= 500m ? 0m : 49.90m;
+            var totalAmount = total + shippingFee;
 
             return Json(new
             {
                 total,
                 tax,
-                totalWithTax,
+                totalWithTax = total,
                 shippingFee,
                 totalAmount
             });
@@ -127,20 +156,38 @@ namespace MS.WebUI.Controllers
             await _basketService.RemoveBasketItem(id);
             return Redirect("/ShoppingCart/Index");
         }
-
+        [Authorize]
         [HttpPost]
-        public async Task<IActionResult> CompleteOrder()
+        public async Task<IActionResult> CompleteOrder(List<string>? selectedProductIds, int discountRate = 0, string? discountName = null)
         {
             var basket = await _basketService.GetBasket();
+            if (basket?.BasketItems == null || !basket.BasketItems.Any())
+            {
+                return RedirectToAction("Index");
+            }
 
-            // TempData'dan indirim oranını al
-            int discountRate = TempData["DiscountRate"] != null ? Convert.ToInt32(TempData["DiscountRate"]) : 0;
+            if (selectedProductIds == null || !selectedProductIds.Any())
+            {
+                return RedirectToAction("Index");
+            }
 
-            decimal totalPrice = basket.TotalPrice;
-            decimal tax = totalPrice * 0.10m;
-            decimal totalWithTax = totalPrice + tax;
-            decimal discountAmount = discountRate > 0 ? totalWithTax * (discountRate / 100m) : 0;
-            decimal totalNewPriceWithDiscount = totalWithTax - discountAmount;
+            var selectedItems = basket.BasketItems
+                .Where(x => selectedProductIds.Contains(x.ProductId))
+                .ToList();
+
+            if (!selectedItems.Any())
+            {
+                return RedirectToAction("Index");
+            }
+
+            if (discountRate == 0 && TempData["DiscountRate"] != null)
+            {
+                discountRate = Convert.ToInt32(TempData["DiscountRate"]);
+            }
+
+            decimal totalPrice = selectedItems.Sum(x => x.Price * x.Quantity);
+            decimal discountAmount = discountRate > 0 ? totalPrice * (discountRate / 100m) : 0m;
+            decimal totalNewPriceWithDiscount = totalPrice - discountAmount;
 
             var createOrderingDto = new CreateOrderingDto
             {
@@ -151,11 +198,10 @@ namespace MS.WebUI.Controllers
             };
             await _orderOrderingService.CreateOrderingAsync(createOrderingDto);
 
-            // Sipariş detayları ekleniyor (değişiklik yok)
             var orders = await _orderOrderingService.GetOrderingByUserIdAsync(basket.UserId);
             var lastOrder = orders.OrderByDescending(x => x.OrderDate).FirstOrDefault();
 
-            foreach (var item in basket.BasketItems)
+            foreach (var item in selectedItems)
             {
                 var orderDetailDto = new CreateOrderDetailDto
                 {
@@ -167,9 +213,19 @@ namespace MS.WebUI.Controllers
                     OrderingId = lastOrder.OrderingId
                 };
                 await _orderDetailService.CreateOrderDetailAsync(orderDetailDto);
-            }            
+            }
 
             return RedirectToAction("Index", "Order");
+        }
+
+        public static int GetCategoryDiscountRate(string? categoryId)
+        {
+            if (string.IsNullOrWhiteSpace(categoryId))
+                return 5;
+
+            int[] rates = { 5, 10, 15 };
+            int hash = Math.Abs(categoryId.Aggregate(0, (acc, c) => acc * 31 + c));
+            return rates[hash % rates.Length];
         }
     }
 }

@@ -1,7 +1,75 @@
 ﻿@model GetByIdProductDto
+@using System.Globalization
+@inject MS.WebUI.Services.CatalogServices.ProductServices.IProductService _productService
+
+@{
+    var trCulture = new CultureInfo("tr-TR");
+    string categoryName = "";
+
+    try
+    {
+        var productsWithCategory = await _productService.GetProductWithCategoryAsync();
+        categoryName = productsWithCategory?
+            .FirstOrDefault(x => x.ProductId == Model.ProductId)?.CategoryName?.Trim().ToLower(trCulture) ?? "";
+    }
+    catch
+    {
+        categoryName = "";
+    }
+
+    string option1Title = "";
+    List<string> option1Values = new List<string>();
+
+    string option2Title = "";
+    List<string> option2Values = new List<string>();
+
+    if (categoryName.Contains("bilgisayar"))
+    {
+        option1Title = "Kapasite";
+        option1Values = new List<string> { "16 GB / 512 GB SSD", "16 GB / 1 TB SSD", "32 GB / 1 TB SSD" };
+        option2Title = "Renk";
+        option2Values = new List<string> { "Uzay Grisi", "Siyah", "Gümüş" };
+    }
+    else if (categoryName.Contains("telefon"))
+    {
+        option1Title = "Hafıza";
+        option1Values = new List<string> { "128 GB", "256 GB", "512 GB" };
+        option2Title = "Renk";
+        option2Values = new List<string> { "Siyah", "Beyaz", "Titanyum", "Mavi" };
+    }
+    else if (categoryName.Contains("televizyon"))
+    {
+        option1Title = "Ekran Boyutu";
+        option1Values = new List<string> { "50 İnç (127 Ekran)", "55 İnç (139 Ekran)", "65 İnç (165 Ekran)" };
+    }
+    else if (categoryName.Contains("kıyafet") || categoryName.Contains("giyim"))
+    {
+        option1Title = "Beden";
+        option1Values = new List<string> { "S", "M", "L", "XL", "XXL" };
+        option2Title = "Renk";
+        option2Values = new List<string> { "Siyah", "Beyaz", "Lacivert", "Gri" };
+    }
+    else if (categoryName.Contains("ayakkabı"))
+    {
+        option1Title = "Numara";
+        option1Values = new List<string> { "40", "41", "42", "43", "44" };
+        option2Title = "Renk";
+        option2Values = new List<string> { "Siyah", "Beyaz", "Lacivert" };
+    }
+    else if (categoryName.Contains("mobilya"))
+    {
+        option2Title = "Renk";
+        option2Values = new List<string> { "Antrasit", "Ceviz", "Beyaz", "Krem" };
+    }
+    else if (categoryName.Contains("küçük ev aletleri"))
+    {
+        option2Title = "Renk";
+        option2Values = new List<string> { "Siyah", "Beyaz", "İnoks", "Kırmızı" };
+    }
+}
 
 <div class="col-lg-7 h-auto mb-30">
-    <div class="h-100 bg-light p-30">        
+    <div class="h-100 bg-light p-30">
         <div class="d-flex mb-3">
             <div class="text-primary mr-2">
                 <small class="fas fa-star"></small>
@@ -13,97 +81,66 @@
             <small class="pt-1">(@Model.CommentCount değerlendirme)</small>
         </div>
         <h3>@Model.ProductName</h3>
-        <h3 class="font-weight-semi-bold mb-4">@Model.ProductPrice₺</h3>
-        @* <p class="mb-4">
-            @Model.ProductDescription
-        </p> *@
+        <h3 class="font-weight-semi-bold mb-4">@Model.ProductPrice.ToString("N2", trCulture) ₺</h3>
 
-        <div class="d-flex mb-3">
-            <strong class="text-dark mr-3">Ebatlar:</strong>
-            <form>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="size-1" name="size">
-                    <label class="custom-control-label" for="size-1">40</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="size-2" name="size">
-                    <label class="custom-control-label" for="size-2">41</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="size-3" name="size">
-                    <label class="custom-control-label" for="size-3">42</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="size-4" name="size">
-                    <label class="custom-control-label" for="size-4">43</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="size-5" name="size">
-                    <label class="custom-control-label" for="size-5">44</label>
-                </div>
-            </form>
-        </div>
+        @if (option1Values.Any())
+        {
+            <div class="d-flex align-items-center flex-wrap mb-3">
+                <strong class="text-dark mr-3">@option1Title:</strong>
+                <form class="d-flex flex-wrap">
+                    @for (int i = 0; i < option1Values.Count; i++)
+                    {
+                        <div class="custom-control custom-radio custom-control-inline mb-1">
+                            <input type="radio" class="custom-control-input" id="opt1-@i" name="productOption1" @(i == 0 ? "checked" : "")>
+                            <label class="custom-control-label" for="opt1-@i">@option1Values[i]</label>
+                        </div>
+                    }
+                </form>
+            </div>
+        }
 
-        <div class="d-flex mb-4">
-            <strong class="text-dark mr-3">Colors:</strong>
-            <form>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="color-1" name="color">
-                    <label class="custom-control-label" for="color-1">Siyah</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="color-2" name="color">
-                    <label class="custom-control-label" for="color-2">Beyaz</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="color-3" name="color">
-                    <label class="custom-control-label" for="color-3">Kırmızı</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="color-4" name="color">
-                    <label class="custom-control-label" for="color-4">Mavi</label>
-                </div>
-                <div class="custom-control custom-radio custom-control-inline">
-                    <input type="radio" class="custom-control-input" id="color-5" name="color">
-                    <label class="custom-control-label" for="color-5">Yeşil</label>
-                </div>
-            </form>
-        </div>
+        @if (option2Values.Any())
+        {
+            <div class="d-flex align-items-center flex-wrap mb-4">
+                <strong class="text-dark mr-3">@option2Title:</strong>
+                <form class="d-flex flex-wrap">
+                    @for (int i = 0; i < option2Values.Count; i++)
+                    {
+                        <div class="custom-control custom-radio custom-control-inline mb-1">
+                            <input type="radio" class="custom-control-input" id="opt2-@i" name="productOption2" @(i == 0 ? "checked" : "")>
+                            <label class="custom-control-label" for="opt2-@i">@option2Values[i]</label>
+                        </div>
+                    }
+                </form>
+            </div>
+        }
 
         <div class="d-flex align-items-center mb-4 pt-2">
             <div class="input-group quantity mr-3" style="width: 130px;">
                 <div class="input-group-btn">
-                    <button class="btn btn-primary btn-minus">
+                    <button type="button" class="btn btn-primary btn-minus">
                         <i class="fa fa-minus"></i>
                     </button>
                 </div>
-                <input type="text" class="form-control bg-secondary border-0 text-center" value="1">
+                <input type="text" id="detailProductQuantity" class="form-control bg-secondary border-0 text-center" value="1">
                 <div class="input-group-btn">
-                    <button class="btn btn-primary btn-plus">
+                    <button type="button" class="btn btn-primary btn-plus">
                         <i class="fa fa-plus"></i>
                     </button>
                 </div>
             </div>
-            <a class="btn btn-primary px-3" href="/ShoppingCart/AddBasketItem/@Model.ProductId">
+            <button type="button" class="btn btn-primary px-3 btn-detail-add-cart" data-product-id="@Model.ProductId">
                 <i class="fa fa-shopping-cart mr-1"></i> Sepete Ekle
-            </a>
+            </button>
         </div>
 
         <div class="d-flex pt-2">
             <strong class="text-dark mr-2">Paylaş:</strong>
             <div class="d-inline-flex">
-                <a class="text-dark px-2" href="">
-                    <i class="fab fa-facebook-f"></i>
-                </a>
-                <a class="text-dark px-2" href="">
-                    <i class="fab fa-twitter"></i>
-                </a>
-                <a class="text-dark px-2" href="">
-                    <i class="fab fa-linkedin-in"></i>
-                </a>
-                <a class="text-dark px-2" href="">
-                    <i class="fab fa-pinterest"></i>
-                </a>
+                <a class="text-dark px-2" href=""><i class="fab fa-facebook-f"></i></a>
+                <a class="text-dark px-2" href=""><i class="fab fa-twitter"></i></a>
+                <a class="text-dark px-2" href=""><i class="fab fa-linkedin-in"></i></a>
+                <a class="text-dark px-2" href=""><i class="fab fa-pinterest"></i></a>
             </div>
         </div>
     </div>

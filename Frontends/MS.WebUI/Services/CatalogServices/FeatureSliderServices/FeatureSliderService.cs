@@ -35,9 +35,15 @@ namespace MS.WebUI.Services.CatalogServices.FeatureSliderServices
         public async Task<List<ResultFeatureSliderDto>> GetAllFeatureSliderAsync()
         {
             var responseMessage = await _httpClient.GetAsync("featuresliders");
+            if (!responseMessage.IsSuccessStatusCode)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SLIDER HATA] URL: {responseMessage.RequestMessage?.RequestUri} | Status: {(int)responseMessage.StatusCode} {responseMessage.StatusCode}");
+                return new List<ResultFeatureSliderDto>();
+            }
+
             var jsonData = await responseMessage.Content.ReadAsStringAsync();
             var values = JsonConvert.DeserializeObject<List<ResultFeatureSliderDto>>(jsonData);
-            return values;
+            return values ?? new List<ResultFeatureSliderDto>();
         }
 
         public async Task<UpdateFeatureSliderDto> GetByIdFeatureSliderAsync(string id)

@@ -28,6 +28,1058 @@
 
     @RenderSection("Scripts", required: false)
 
+    <style>
+        /* 1. Koyu Tema Ürün Kartı Stilleri */
+        .ms-product-card {
+            background-color: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 10px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+            .ms-product-card:hover {
+                border-color: #454545;
+                transform: translateY(-2px);
+            }
+
+        .ms-product-img-wrap {
+            position: relative;
+            background-color: #ffffff;
+            border-radius: 9px;
+            height: 195px;
+            overflow: hidden;
+        }
+
+        .ms-product-img-link {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+            .ms-product-img-link img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+                transition: transform 0.25s ease;
+            }
+
+            .ms-product-img-link:hover img {
+                transform: scale(1.05);
+            }
+
+        /* Görsel Üst Katman Favori Butonu */
+        .ms-fav-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 10;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background-color: rgba(20, 20, 20, 0.9);
+            border: 1px solid #3c3c3c;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+            .ms-fav-btn:hover {
+                transform: scale(1.1);
+                border-color: #ff6000;
+            }
+
+            .ms-fav-btn.active {
+                color: #ff6000;
+                border-color: #ff6000;
+            }
+
+        /* Çoklu Görsel Alt Orta Nokta Göstergesi */
+        .ms-img-dots {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 4;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background-color: rgba(20, 20, 20, 0.78);
+            padding: 4px 8px;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .ms-img-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #6e6e6e;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+
+            .ms-img-dot.active {
+                background-color: #ffffff;
+                transform: scale(1.2);
+            }
+
+        .ms-product-title {
+            color: #ededed !important;
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 38px;
+            margin-top: 10px;
+            margin-bottom: 6px;
+            text-decoration: none !important;
+            cursor: pointer;
+        }
+
+            .ms-product-title:hover {
+                color: #FFD333 !important;
+            }
+
+        .ms-card-installment {
+            display: inline-block;
+            background-color: #25222b;
+            color: #b794f4;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        /* Varsayılan: Koyu Gri | Hover: Açık Gri | Tıklanınca (Sepete Eklendi): Yeşil */
+        .ms-product-footer-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #202020 !important;
+            border: 1px solid #303030 !important;
+            border-radius: 8px;
+            padding: 7px 10px;
+            min-height: 52px;
+            margin-top: auto;
+            text-decoration: none !important;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+            .ms-product-footer-btn:hover:not(.added) {
+                background-color: #333333 !important;
+                border-color: #4d4d4d !important;
+            }
+
+            .ms-product-footer-btn.added,
+            .ms-product-footer-btn.added:hover {
+                background-color: #162b1e !important;
+                border-color: #234931 !important;
+                padding: 7px 14px;
+            }
+
+        .ms-added-text {
+            color: #22c55e !important;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .ms-added-check {
+            color: #22c55e !important;
+            font-size: 15px;
+        }
+
+        .ms-sepete-ozel-tag {
+            background-color: #162616;
+            border: 1px solid #284228;
+            border-radius: 6px;
+            padding: 4px 6px;
+            color: #4caf50;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .ms-old-price {
+            color: #8e8e8e;
+            font-size: 11.5px;
+            text-decoration: line-through;
+        }
+
+        .ms-discount-pill {
+            background-color: #1e8e3e;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            line-height: 1.3;
+        }
+
+        .ms-new-price {
+            color: #4caf50;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .ms-price-main {
+            font-size: 17px;
+        }
+
+        .ms-price-dec {
+            font-size: 12.5px;
+        }
+
+        .ms-footer-cart-icon {
+            color: #e0e0e0 !important;
+            font-size: 17px;
+            padding-left: 6px;
+            transition: transform 0.2s ease;
+        }
+
+        .ms-product-footer-btn:hover:not(.added) .ms-footer-cart-icon {
+            color: #ffffff !important;
+            transform: scale(1.06);
+        }
+
+        /* 2. Sıralı (Liste) Görünüm Stilleri */
+        #msProductListGrid.ms-list-view .ms-product-col {
+            flex: 0 0 100% !important;
+            max-width: 100% !important;
+        }
+
+        #msProductListGrid.ms-list-view .ms-product-card {
+            flex-direction: row;
+            align-items: center;
+            gap: 18px;
+            padding: 12px 16px;
+        }
+
+            #msProductListGrid.ms-list-view .ms-product-card > div:first-child {
+                display: flex;
+                align-items: center;
+                gap: 18px;
+                flex: 1;
+                min-width: 0;
+            }
+
+        #msProductListGrid.ms-list-view .ms-product-img-wrap {
+            width: 145px;
+            height: 130px;
+            flex-shrink: 0;
+        }
+
+        #msProductListGrid.ms-list-view .ms-product-title {
+            margin-top: 0;
+            font-size: 15.5px;
+            min-height: auto;
+        }
+
+        #msProductListGrid.ms-list-view .ms-card-installment {
+            margin-bottom: 0;
+        }
+
+        #msProductListGrid.ms-list-view .ms-product-footer-btn {
+            margin-top: 0;
+            min-width: 225px;
+            flex-shrink: 0;
+        }
+
+        @@media (max-width: 767px) {
+            #msProductListGrid.ms-list-view .ms-product-card,
+            #msProductListGrid.ms-list-view .ms-product-card > div:first-child {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            #msProductListGrid.ms-list-view .ms-product-img-wrap {
+                width: 100%;
+                height: 185px;
+            }
+        }
+
+        /* 3. Sağ Üst Sepete Eklendi Toast Bildirimi */
+        #msCartToast {
+            position: fixed;
+            top: 22px;
+            right: 22px;
+            z-index: 10050;
+            min-width: 310px;
+            max-width: 370px;
+            background-color: #1a261a;
+            border: 1px solid #2c3e2c;
+            border-left: 5px solid #2e7d32;
+            border-radius: 8px;
+            padding: 14px 16px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            transform: translateX(130%);
+            opacity: 0;
+            visibility: hidden;
+            transition: transform 0.55s ease-out, opacity 0.5s ease-out, visibility 0.5s ease-out;
+        }
+
+            #msCartToast.show {
+                transform: translateX(0);
+                opacity: 1;
+                visibility: visible;
+            }
+
+        /* 4. Ürün Detay Sepete Eklendi Modalı (2 Aşamalı) */
+        #msDetailCartModalBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            z-index: 10060;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.45s ease-out, visibility 0.45s ease-out;
+        }
+
+            #msDetailCartModalBackdrop.show {
+                opacity: 1;
+                visibility: visible;
+            }
+
+        #msDetailCartModalBox {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background-color: #141414;
+            border: 1px solid #2b2b2b;
+            border-radius: 14px;
+            padding: 28px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+            max-height: 92vh;
+            overflow-y: auto;
+            transform: scale(0.82);
+            opacity: 0;
+            transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1), padding 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease-out;
+        }
+
+            #msDetailCartModalBox.stage-1 {
+                max-width: 340px;
+                padding: 36px 26px;
+                text-align: center;
+            }
+
+        #msDetailCartModalBackdrop.show #msDetailCartModalBox {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* 5. Favorilerim Modalı */
+        #msFavoritesModalBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            z-index: 10065;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease-out, visibility 0.4s ease-out;
+        }
+
+            #msFavoritesModalBackdrop.show {
+                opacity: 1;
+                visibility: visible;
+            }
+
+        #msFavoritesModalBox {
+            position: relative;
+            width: 100%;
+            max-width: 680px;
+            background-color: #141414;
+            border: 1px solid #2b2b2b;
+            border-radius: 12px;
+            padding: 24px;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            opacity: 0;
+            transition: transform 0.45s ease-out, opacity 0.4s ease-out;
+        }
+
+        #msFavoritesModalBackdrop.show #msFavoritesModalBox {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* 6. Sepetten Silme Onay Modalı (Favorilere Ekle veya Sil) */
+        #msCartRemoveModalBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            z-index: 10070;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.35s ease-out, visibility 0.35s ease-out;
+        }
+
+            #msCartRemoveModalBackdrop.show {
+                opacity: 1;
+                visibility: visible;
+            }
+
+        #msCartRemoveModalBox {
+            position: relative;
+            width: 100%;
+            max-width: 430px;
+            background-color: #161616;
+            border: 1px solid #2e2e2e;
+            border-radius: 14px;
+            padding: 26px 24px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+            text-align: center;
+            transform: scale(0.86);
+            opacity: 0;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease-out;
+        }
+
+        #msCartRemoveModalBackdrop.show #msCartRemoveModalBox {
+            transform: scale(1);
+            opacity: 1;
+        }
+    </style>
+
+    <!-- Sağ Üst Toast Bildirimi (Ürünler / Ana Sayfa) -->
+    <div id="msCartToast">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center" style="gap:12px;">
+                <div style="width:30px; height:30px; border-radius:50%; background-color:#4caf50; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <i class="fa fa-check" style="color:#121a12; font-size:15px;"></i>
+                </div>
+                <div>
+                    <div style="color:#e8f5e9; font-weight:700; font-size:15px; line-height:1.25;">Ürün sepete eklendi</div>
+                    <a href="/ShoppingCart/Index" style="color:#4caf50; font-weight:600; font-size:13.5px; text-decoration:none; display:inline-block; margin-top:2px;">Sepete git</a>
+                </div>
+            </div>
+            <button type="button" id="msCartToastClose" style="background:transparent; border:none; color:#9e9e9e; font-size:20px; line-height:1; cursor:pointer; padding:0 4px;">×</button>
+        </div>
+    </div>
+
+    <!-- Ürün Detay Sepete Eklendi Modalı (2 Aşamalı: Önce Sepete Eklendi -> Sonra Sepete Git / Devam Et) -->
+    <div id="msDetailCartModalBackdrop">
+        <div id="msDetailCartModalBox" class="stage-1">
+            <!-- 1. Aşama: Ortadan Açılan "Sepete eklendi" Onayı -->
+            <div id="msModalStage1">
+                <div style="width:66px; height:66px; border-radius:50%; background-color:#162b1e; border:2px solid #22c55e; display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px;">
+                    <i class="fas fa-check" style="color:#22c55e; font-size:28px;"></i>
+                </div>
+                <div class="text-white font-weight-bold" style="font-size:20px; line-height:1.3;">
+                    Sepete eklendi
+                </div>
+            </div>
+
+            <!-- 2. Aşama: Sepete Git / Alışverişe Devam Et & Sıklıkla Birlikte Alınanlar -->
+            <div id="msModalStage2" style="display:none;">
+                <button type="button" class="ms-close-detail-modal" style="position:absolute; top:14px; left:14px; width:34px; height:34px; border-radius:50%; background-color:#262626; border:1px solid #383838; color:#d4d4d4; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                    ×
+                </button>
+
+                <div class="d-flex align-items-center justify-content-between flex-wrap pt-3 pb-4" style="gap:18px; border-bottom:1px solid #292929;">
+                    <div class="d-flex align-items-center" style="gap:16px; flex:1; min-width:260px;">
+                        <div style="width:86px; height:86px; background:#ffffff; border-radius:8px; padding:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                            <img id="msModalProductImg" src="" alt="" style="max-width:100%; max-height:100%; object-fit:contain;" />
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center mb-1" style="gap:7px;">
+                                <span style="width:20px; height:20px; border-radius:50%; background-color:#2e7d32; display:inline-flex; align-items:center; justify-content:center;">
+                                    <i class="fa fa-check" style="color:#111; font-size:11px;"></i>
+                                </span>
+                                <span style="color:#4caf50; font-weight:700; font-size:15px;">Ürün sepetinizde</span>
+                            </div>
+                            <div id="msModalProductName" class="text-white font-weight-bold" style="font-size:16px; line-height:1.4;"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column" style="gap:10px; min-width:190px;">
+                        <a href="/ShoppingCart/Index" class="btn font-weight-bold text-center" style="background-color:#ff6000; color:#ffffff; border-radius:8px; padding:10px 20px; font-size:14.5px;">
+                            Sepete git
+                        </a>
+                        <button type="button" class="btn font-weight-bold ms-close-detail-modal" style="background-color:#2b1f1a; color:#ff7a29; border:1px solid #3d2a22; border-radius:8px; padding:10px 20px; font-size:14px;">
+                            Alışverişe devam et
+                        </button>
+                    </div>
+                </div>
+
+                <div id="msRelatedSection" class="pt-4">
+                    <h6 class="text-white font-weight-bold mb-3" style="font-size:16px;">Sıklıkla birlikte alınanlar</h6>
+                    <div id="msRelatedProductsGrid" class="row"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Üst Menüden Açılan Favoriler Penceresi -->
+    <div id="msFavoritesModalBackdrop">
+        <div id="msFavoritesModalBox">
+            <div class="d-flex align-items-center justify-content-between pb-3 mb-3" style="border-bottom: 1px solid #292929;">
+                <h5 class="text-white font-weight-bold mb-0">
+                    <i class="fas fa-heart mr-2" style="color: #ff6000;"></i>Favorilerim
+                </h5>
+                <button type="button" id="msCloseFavModal" style="background: #262626; border: 1px solid #383838; color: #d4d4d4; width: 32px; height: 32px; border-radius: 50%; cursor: pointer;">×</button>
+            </div>
+            <div id="msFavoritesListContainer"></div>
+        </div>
+    </div>
+
+    <!-- Sepetten Sil Onay Penceresi (Favorilere Ekle veya Sil) -->
+    <div id="msCartRemoveModalBackdrop">
+        <div id="msCartRemoveModalBox">
+            <button type="button" id="msCloseCartRemoveModal" style="position:absolute; top:12px; right:12px; width:30px; height:30px; border-radius:50%; background:#262626; border:1px solid #383838; color:#bdbdbd; font-size:17px; display:flex; align-items:center; justify-content:center; cursor:pointer;">×</button>
+
+            <div style="width:54px; height:54px; border-radius:50%; background-color:#261a1a; border:1px solid #4a2525; display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px;">
+                <i class="fas fa-trash-alt" style="color:#ef4444; font-size:21px;"></i>
+            </div>
+
+            <h5 class="text-white font-weight-bold mb-2" style="font-size:17px;">Ürünü sepetten sil</h5>
+            <p id="msRemoveModalProductName" style="color:#a3a3a3; font-size:13.5px; line-height:1.45; margin-bottom:20px;"></p>
+
+            <div class="d-flex flex-column" style="gap:10px;">
+                <button type="button" id="btnConfirmFavAndRemove" class="btn font-weight-bold" style="background-color:#26201a; color:#ff7a29; border:1px solid #453122; border-radius:8px; padding:10px 16px; font-size:14px;">
+                    <i class="fas fa-heart mr-2"></i>Favorilere ekle
+                </button>
+                <button type="button" id="btnConfirmJustRemove" class="btn font-weight-bold" style="background-color:#dc2626; color:#ffffff; border-radius:8px; padding:10px 16px; font-size:14px;">
+                    Sil
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- SEPET BİLDİRİMİ & 2 AŞAMALI DETAY MODALI --- */
+        var msToastTimer = null;
+        var msDetailStageTimer = null;
+
+        function showCartToast() {
+            var toast = $("#msCartToast");
+            if (msToastTimer) clearTimeout(msToastTimer);
+            toast.addClass("show");
+            msToastTimer = setTimeout(function () {
+                toast.removeClass("show");
+            }, 5000);
+        }
+
+        $("#msCartToastClose").on("click", function () {
+            if (msToastTimer) clearTimeout(msToastTimer);
+            $("#msCartToast").removeClass("show");
+        });
+
+        function formatTLModal(val) {
+            return Number(val || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "₺";
+        }
+
+        function showProductAddedModal(response) {
+            if (msDetailStageTimer) {
+                clearTimeout(msDetailStageTimer);
+            }
+
+            var productName = response.productName || "Ürün";
+            $("#msModalProductImg").attr("src", response.productImageUrl || "");
+            $("#msModalProductName").text(productName);
+
+            var grid = $("#msRelatedProductsGrid");
+            grid.empty();
+
+            if (response.relatedProducts && response.relatedProducts.length > 0) {
+                $("#msRelatedSection").show();
+                response.relatedProducts.forEach(function (item) {
+                    var cardHtml =
+                        '<div class="col-6 col-md-3 mb-3">' +
+                            '<div style="background-color:#1b1b1b; border:1px solid #2d2d2d; border-radius:8px; padding:10px; height:100%; display:flex; flex-direction:column; justify-content:space-between;">' +
+                                '<div>' +
+                                    '<a href="/ProductList/ProductDetail/' + item.productId + '" style="display:flex; align-items:center; justify-content:center; height:125px; background:#ffffff; border-radius:6px; padding:6px; margin-bottom:10px;">' +
+                                        '<img src="' + (item.productImageUrl || "") + '" alt="" style="max-width:100%; max-height:100%; object-fit:contain;" />' +
+                                    '</a>' +
+                                    '<a href="/ProductList/ProductDetail/' + item.productId + '" style="color:#e5e5e5; font-size:13px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-decoration:none; margin-bottom:10px;">' +
+                                        item.productName +
+                                    '</a>' +
+                                '</div>' +
+                                '<div class="d-flex align-items-center justify-content-between pt-2">' +
+                                    '<span style="color:#4caf50; font-weight:700; font-size:14.5px;">' + formatTLModal(item.productPrice) + '</span>' +
+                                    '<button type="button" class="btn-modal-quick-add" data-product-id="' + item.productId + '" title="Sepete Ekle" style="width:32px; height:32px; border-radius:6px; background:#262626; border:1px solid #3a3a3a; color:#ffffff; display:flex; align-items:center; justify-content:center; cursor:pointer;">' +
+                                        '<i class="fa fa-shopping-cart" style="font-size:13px;"></i>' +
+                                    '</button>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                    grid.append(cardHtml);
+                });
+            } else {
+                $("#msRelatedSection").hide();
+            }
+
+            // 1. Aşamayı sıfırla ve ortadan "Sepete eklendi" olarak aç
+            var modalBox = $("#msDetailCartModalBox");
+            $("#msModalStage2").stop(true, true).hide();
+            $("#msModalStage1").stop(true, true).show();
+            modalBox.addClass("stage-1");
+
+            $("#msDetailCartModalBackdrop").addClass("show");
+
+            // 1.2 saniye sonra 2. aşamaya (Sepete git / Alışverişe devam et) geç
+            msDetailStageTimer = setTimeout(function () {
+                $("#msModalStage1").fadeOut(200, function () {
+                    modalBox.removeClass("stage-1");
+                    $("#msModalStage2").fadeIn(280);
+                });
+            }, 1200);
+        }
+
+        function closeDetailCartModal() {
+            if (msDetailStageTimer) {
+                clearTimeout(msDetailStageTimer);
+            }
+            $("#msDetailCartModalBackdrop").removeClass("show");
+        }
+
+        $(document).on("click", ".ms-close-detail-modal", function () {
+            closeDetailCartModal();
+        });
+
+        $("#msDetailCartModalBackdrop").on("click", function (e) {
+            if (e.target === this) {
+                closeDetailCartModal();
+            }
+        });
+
+        $(document).on("click", "a[href*='/ShoppingCart/AddBasketItem/']", function (e) {
+            e.preventDefault();
+            var btn = $(this);
+            var url = btn.attr("href");
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (response) {
+                    if (response && response.success) {
+                        $("#navbarBasketCount").text(response.basketCount);
+                        showCartToast();
+
+                        if (btn.hasClass("ms-product-footer-btn")) {
+                            if (!btn.data("original-html")) {
+                                btn.data("original-html", btn.html());
+                            }
+                            if (btn.data("revert-timer")) {
+                                clearTimeout(btn.data("revert-timer"));
+                            }
+
+                            btn.addClass("added").html(
+                                '<span class="ms-added-text">Sepete eklendi</span>' +
+                                '<i class="fas fa-check ms-added-check"></i>'
+                            );
+
+                            var timer = setTimeout(function () {
+                                btn.removeClass("added").html(btn.data("original-html"));
+                                btn.removeData("original-html");
+                            }, 2500);
+
+                            btn.data("revert-timer", timer);
+                        }
+                    }
+                },
+                error: function () {
+                    window.location.href = url;
+                }
+            });
+        });
+
+        $(document).on("click", ".btn-detail-add-cart", function () {
+            var productId = $(this).data("product-id");
+            var quantity = parseInt($("#detailProductQuantity").val()) || 1;
+
+            $.ajax({
+                url: "/ShoppingCart/AddBasketItem/" + productId,
+                type: "GET",
+                data: { quantity: quantity, includeRelated: true },
+                success: function (response) {
+                    if (response && response.success) {
+                        $("#navbarBasketCount").text(response.basketCount);
+                        showProductAddedModal(response);
+                    }
+                }
+            });
+        });
+
+        $(document).on("click", ".btn-modal-quick-add", function () {
+            var btn = $(this);
+            var productId = btn.data("product-id");
+
+            $.ajax({
+                url: "/ShoppingCart/AddBasketItem/" + productId,
+                type: "GET",
+                success: function (response) {
+                    if (response && response.success) {
+                        $("#navbarBasketCount").text(response.basketCount);
+                        btn.css({ "background-color": "#2e7d32", "border-color": "#4caf50" })
+                           .html('<i class="fa fa-check" style="font-size:13px;"></i>');
+                    }
+                }
+            });
+        });
+
+        /* --- ÇOKLU GÖRSEL DOĞRULAMA & HOVER GEÇİŞİ (1..4 GÖRSEL) --- */
+        function validateCardImages() {
+            $(".ms-product-img-wrap").each(function () {
+                var wrap = $(this);
+                var images = wrap.data("images");
+                if (typeof images === "string") {
+                    try { images = JSON.parse(images); } catch (err) { return; }
+                }
+                if (!images || images.length <= 1) {
+                    wrap.find(".ms-img-dots").remove();
+                    return;
+                }
+
+                var validFlags = new Array(images.length).fill(false);
+                var checkedCount = 0;
+
+                images.forEach(function (src, idx) {
+                    var testImg = new Image();
+                    testImg.onload = function () {
+                        validFlags[idx] = true;
+                        checkedCount++;
+                        if (checkedCount === images.length) applyValidImages();
+                    };
+                    testImg.onerror = function () {
+                        validFlags[idx] = false;
+                        checkedCount++;
+                        if (checkedCount === images.length) applyValidImages();
+                    };
+                    testImg.src = src;
+                });
+
+                function applyValidImages() {
+                    var filtered = images.filter(function (_, i) { return validFlags[i]; });
+                    filtered = filtered.filter(function (item, pos) { return filtered.indexOf(item) === pos; });
+
+                    wrap.data("images", filtered);
+                    var dotsContainer = wrap.find(".ms-img-dots");
+
+                    if (filtered.length <= 1) {
+                        dotsContainer.remove();
+                        if (filtered.length === 1) {
+                            wrap.find(".ms-product-img-link img").attr("src", filtered[0]);
+                        }
+                    } else {
+                        dotsContainer.empty();
+                        for (var i = 0; i < filtered.length; i++) {
+                            dotsContainer.append('<span class="ms-img-dot' + (i === 0 ? ' active' : '') + '"></span>');
+                        }
+                        wrap.find(".ms-product-img-link img").attr("src", filtered[0]);
+                    }
+                }
+            });
+        }
+
+        $(document).on("mousemove", ".ms-product-img-wrap", function (e) {
+            var images = $(this).data("images");
+            if (typeof images === "string") {
+                try { images = JSON.parse(images); } catch (err) { return; }
+            }
+            if (!images || images.length <= 1) return;
+
+            var offset = $(this).offset();
+            var width = $(this).outerWidth();
+            if (!offset || width <= 0) return;
+
+            var relX = e.pageX - offset.left;
+            var index = Math.floor((relX / width) * images.length);
+            index = Math.max(0, Math.min(images.length - 1, index));
+
+            var imgEl = $(this).find(".ms-product-img-link img");
+            if (imgEl.attr("src") !== images[index]) {
+                imgEl.attr("src", images[index]);
+                var dots = $(this).find(".ms-img-dot");
+                dots.removeClass("active");
+                dots.eq(index).addClass("active");
+            }
+        });
+
+        $(document).on("mouseleave", ".ms-product-img-wrap", function () {
+            var images = $(this).data("images");
+            if (typeof images === "string") {
+                try { images = JSON.parse(images); } catch (err) { return; }
+            }
+            if (!images || images.length <= 1) return;
+
+            var imgEl = $(this).find(".ms-product-img-link img");
+            if (imgEl.attr("src") !== images[0]) {
+                imgEl.attr("src", images[0]);
+                var dots = $(this).find(".ms-img-dot");
+                dots.removeClass("active");
+                dots.eq(0).addClass("active");
+            }
+        });
+
+        /* --- FAVORİLER YÖNETİMİ --- */
+        var MS_FAV_STORAGE_KEY = "ms_user_favorites";
+
+        function getFavorites() {
+            try {
+                return JSON.parse(localStorage.getItem(MS_FAV_STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveFavorites(list) {
+            localStorage.setItem(MS_FAV_STORAGE_KEY, JSON.stringify(list));
+            syncFavoritesUI();
+        }
+
+        function syncFavoritesUI() {
+            var favs = getFavorites();
+            $("#navbarFavoriteCount").text(favs.length);
+
+            $(".ms-fav-btn").each(function () {
+                var pid = String($(this).data("product-id"));
+                var isFav = favs.some(function (x) { return String(x.id) === pid; });
+                var icon = $(this).find("i");
+
+                if (isFav) {
+                    $(this).addClass("active").attr("title", "Favorilerden Çıkar");
+                    icon.removeClass("far").addClass("fas");
+                } else {
+                    $(this).removeClass("active").attr("title", "Favorilere Ekle");
+                    icon.removeClass("fas").addClass("far");
+                }
+            });
+        }
+
+        function renderFavoritesModal() {
+            var favs = getFavorites();
+            var container = $("#msFavoritesListContainer");
+            container.empty();
+
+            if (favs.length === 0) {
+                container.html('<div class="text-center py-4 text-muted">Henüz favorilerinize eklediğiniz bir ürün bulunmuyor.</div>');
+                return;
+            }
+
+            favs.forEach(function (item) {
+                var formattedPrice = Number(item.price || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+                var rowHtml =
+                    '<div class="d-flex align-items-center justify-content-between py-2 px-3 mb-2" style="background:#1b1b1b; border:1px solid #2b2b2b; border-radius:8px; gap:12px;">' +
+                        '<div class="d-flex align-items-center" style="gap:12px; flex:1; min-width:0;">' +
+                            '<a href="/ProductList/ProductDetail/' + item.id + '" style="width:58px; height:58px; background:#fff; border-radius:6px; padding:4px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">' +
+                                '<img src="' + (item.image || "") + '" alt="" style="max-width:100%; max-height:100%; object-fit:contain;" />' +
+                            '</a>' +
+                            '<div style="min-width:0;">' +
+                                '<a href="/ProductList/ProductDetail/' + item.id + '" class="text-white font-weight-bold d-block text-truncate" style="font-size:14px; text-decoration:none;">' + item.name + '</a>' +
+                                '<span class="text-warning font-weight-bold" style="font-size:13.5px;">' + formattedPrice + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="d-flex align-items-center" style="gap:8px; flex-shrink:0;">' +
+                            '<a href="/ShoppingCart/AddBasketItem/' + item.id + '" class="btn btn-sm font-weight-bold" style="background:#ff6000; color:#fff; border-radius:6px;">Sepete Ekle</a>' +
+                            '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-fav" data-product-id="' + item.id + '" title="Kaldır"><i class="fa fa-trash"></i></button>' +
+                        '</div>' +
+                    '</div>';
+                container.append(rowHtml);
+            });
+        }
+
+        $(document).on("click", ".ms-fav-btn", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            var btn = $(this);
+            var pid = String(btn.data("product-id"));
+            var favs = getFavorites();
+            var existingIndex = favs.findIndex(function (x) { return String(x.id) === pid; });
+
+            if (existingIndex > -1) {
+                favs.splice(existingIndex, 1);
+            } else {
+                favs.push({
+                    id: pid,
+                    name: btn.data("product-name"),
+                    price: parseFloat(btn.data("product-price")) || 0,
+                    image: btn.data("product-image")
+                });
+            }
+
+            saveFavorites(favs);
+        });
+
+        $(document).on("click", "#navbarFavoriteBtn", function (e) {
+            e.preventDefault();
+            renderFavoritesModal();
+            $("#msFavoritesModalBackdrop").addClass("show");
+        });
+
+        $(document).on("click", "#msCloseFavModal", function () {
+            $("#msFavoritesModalBackdrop").removeClass("show");
+        });
+
+        $("#msFavoritesModalBackdrop").on("click", function (e) {
+            if (e.target === this) {
+                $(this).removeClass("show");
+            }
+        });
+
+        $(document).on("click", ".btn-remove-fav", function () {
+            var pid = String($(this).data("product-id"));
+            var favs = getFavorites().filter(function (x) { return String(x.id) !== pid; });
+            saveFavorites(favs);
+            renderFavoritesModal();
+        });
+
+        /* --- SEPETTEN SİL ONAY PENCERESİ (FAVORİLERE EKLE VEYA SİL) --- */
+        var msPendingRemoveItem = null;
+
+        $(document).on("click", "a[href*='/ShoppingCart/RemoveBasketItem/'], .ms-cart-remove-btn", function (e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            var trigger = $(this);
+            var removeUrl = trigger.attr("href") || trigger.data("remove-url");
+
+            var row = trigger.closest(".ms-cart-item-row, tr, .card, .d-flex");
+            var pid = String(trigger.data("product-id") || "");
+            if (!pid && removeUrl) {
+                var parts = removeUrl.split("/");
+                pid = parts[parts.length - 1].split("?")[0];
+            }
+
+            var pname = trigger.data("product-name") || row.find("a[href*='/ProductDetail/'], h6, .ms-cart-product-name").first().text().trim() || "Seçili ürün";
+            var pprice = parseFloat(trigger.data("product-price")) || 0;
+            var pimage = trigger.data("product-image") || row.find("img").first().attr("src") || "";
+
+            msPendingRemoveItem = {
+                url: removeUrl,
+                id: pid,
+                name: pname,
+                price: pprice,
+                image: pimage
+            };
+
+            $("#msRemoveModalProductName").text("“" + pname + "” sepetinizden çıkarılacak. Ne yapmak istersiniz?");
+            $("#msCartRemoveModalBackdrop").addClass("show");
+        });
+
+        $("#msCloseCartRemoveModal").on("click", function () {
+            $("#msCartRemoveModalBackdrop").removeClass("show");
+            msPendingRemoveItem = null;
+        });
+
+        $("#msCartRemoveModalBackdrop").on("click", function (e) {
+            if (e.target === this) {
+                $(this).removeClass("show");
+                msPendingRemoveItem = null;
+            }
+        });
+
+        $("#btnConfirmFavAndRemove").on("click", function () {
+            if (!msPendingRemoveItem) return;
+
+            var favs = getFavorites();
+            var exists = favs.some(function (x) { return String(x.id) === String(msPendingRemoveItem.id); });
+            if (!exists && msPendingRemoveItem.id) {
+                favs.push({
+                    id: String(msPendingRemoveItem.id),
+                    name: msPendingRemoveItem.name,
+                    price: msPendingRemoveItem.price,
+                    image: msPendingRemoveItem.image
+                });
+                saveFavorites(favs);
+            }
+
+            var targetUrl = msPendingRemoveItem.url;
+            $("#msCartRemoveModalBackdrop").removeClass("show");
+            if (targetUrl) {
+                window.location.href = targetUrl;
+            }
+        });
+
+        $("#btnConfirmJustRemove").on("click", function () {
+            if (!msPendingRemoveItem) return;
+            var targetUrl = msPendingRemoveItem.url;
+            $("#msCartRemoveModalBackdrop").removeClass("show");
+            if (targetUrl) {
+                window.location.href = targetUrl;
+            }
+        });
+
+        /* --- KATEGORİLER DIŞ TIKLAMA KAPANMASI & 4'LÜ / SIRALI GÖRÜNÜM GEÇİŞİ --- */
+        $(document).on("click", function (e) {
+            var categoryMenu = $("#navbar-vertical");
+            if (categoryMenu.length && categoryMenu.hasClass("show")) {
+                var isClickInsideMenu = $(e.target).closest("#navbar-vertical").length > 0;
+                var isClickOnToggle = $(e.target).closest("[href='#navbar-vertical'], [data-target='#navbar-vertical']").length > 0;
+
+                if (!isClickInsideMenu && !isClickOnToggle) {
+                    categoryMenu.collapse("hide");
+                }
+            }
+        });
+
+        function applyProductViewMode(mode) {
+            var grid = $("#msProductListGrid");
+            if (!grid.length) return;
+
+            if (mode === "list") {
+                grid.addClass("ms-list-view");
+                $("#btnListView").removeClass("btn-light").addClass("btn-primary text-dark");
+                $("#btnGridView").removeClass("btn-primary text-dark").addClass("btn-light");
+            } else {
+                grid.removeClass("ms-list-view");
+                $("#btnGridView").removeClass("btn-light").addClass("btn-primary text-dark");
+                $("#btnListView").removeClass("btn-primary text-dark").addClass("btn-light");
+            }
+            localStorage.setItem("ms_product_view_mode", mode);
+        }
+
+        $(document).on("click", "#btnGridView", function () {
+            applyProductViewMode("grid");
+        });
+
+        $(document).on("click", "#btnListView", function () {
+            applyProductViewMode("list");
+        });
+
+        $(document).ready(function () {
+            syncFavoritesUI();
+            validateCardImages();
+            var savedMode = localStorage.getItem("ms_product_view_mode") || "grid";
+            applyProductViewMode(savedMode);
+        });
+    </script>
+
 </body>
 
 </html>

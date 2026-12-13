@@ -1,42 +1,31 @@
 ﻿@model BasketTotalDto
 
 @{
-    decimal total = 0;
-    decimal totalPrice = 0;
-    decimal kDV = 0;
-    decimal discount = 0;
-    if (Model.DiscountRate != 0)
-    {
-        total = (Model.TotalPrice / (decimal.Parse("1,10")));
-        discount = total * (decimal.Parse(Model.DiscountRate.ToString()) / 100);
-        totalPrice = (total - discount) * (decimal.Parse("1,10"));
-        kDV = totalPrice - (total - discount);
-    }
-    else
-    {
-        total = Model.TotalPrice / (decimal.Parse("1,10"));
-        totalPrice = Model.TotalPrice;
-        kDV = Model.TotalPrice - total;
-    }
-
+    int discountRate = Model?.DiscountRate ?? 0;
+    int initialSelectedCount = Model?.BasketItems?.Count ?? 0;
+    decimal cartTotalValue = ViewBag.total != null ? Convert.ToDecimal(ViewBag.total) : 0m;
 }
 
-@if (Model.DiscountCode != null)
+@if (Model?.DiscountCode != null)
 {
-    <h6 class="section-title position-relative text-uppercase mb-3 text-danger"><span class="bg-secondary pr-3">@Model.DiscountCode Kuponu Uygulandı</span></h6>
+    <h6 class="section-title position-relative text-uppercase mb-3 text-danger">
+        <span class="pr-3" style="background-color: #1e1e1e;">@Model.DiscountCode Kuponu Uygulandı</span>
+    </h6>
 }
 
-<h5 class="section-title position-relative text-uppercase mb-3"><span class="bg-secondary pr-3">Sipariş Özeti</span></h5>
+<h5 class="d-flex align-items-center text-uppercase mb-3" style="letter-spacing: 0.5px;">
+    <span class="text-white font-weight-bold">Sipariş Özeti</span>
+    <span class="mx-2" style="color: #555555; font-weight: 300;">|</span>
+    <small id="selectedProductCountLabel" class="text-warning font-weight-bold" style="font-size: 13px;">
+        SEÇİLEN ÜRÜNLER (@initialSelectedCount)
+    </small>
+</h5>
+
 <div class="bg-light p-30 mb-5">
     <div class="border-bottom pb-2">
-        <p style="font-size:15px; color:#666666">@ViewBag.shippingNote</p>
         <div class="d-flex justify-content-between">
             <h6>Ürün Fiyatı</h6>
             <h6 id="productTotal">@ViewBag.total.ToString("N2")₺</h6>
-        </div>
-        <div class="d-flex justify-content-between">
-            <h6 class="font-weight-medium">KDV Tutarı</h6>
-            <h6 class="font-weight-medium" id="taxAmount">@ViewBag.tax.ToString("N2")₺</h6>
         </div>
         @if (ViewBag.discountRate > 0)
         {
@@ -60,59 +49,160 @@
             <h5>Toplam</h5>
             <h5 id="cartTotal">@ViewBag.totalAmount.ToString("N2")₺</h5>
         </div>
-        <form asp-controller="ShoppingCart" asp-action="CompleteOrder" method="post">
-            <input type="hidden" name="discountRate" value="@Model.DiscountRate" />
-            <input type="hidden" name="discountName" value="@Model.DiscountCode" />
-            <button type="submit" class="btn btn-block btn-primary font-weight-bold my-3 py-3">Siparişi Tamamla</button>
-        </form>
+        <small class="text-muted d-block text-right mt-1">
+            Fiyatlara %10 KDV (<span id="taxAmount">@ViewBag.tax.ToString("N2")₺</span>) dahildir.
+        </small>
+
+        @if (cartTotalValue > 0)
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-controller="ShoppingCart" asp-action="CompleteOrder" method="post" id="completeOrderForm">
+                    <input type="hidden" name="discountRate" value="@discountRate" />
+                    <input type="hidden" name="discountName" value="@Model?.DiscountCode" />
+                    <div id="selectedProductInputs"></div>
+                    <button type="submit" id="completeOrderBtn" class="btn btn-block btn-primary font-weight-bold my-3 py-3">Alışverişi Tamamla</button>
+                </form>
+            }
+            else
+            {
+                <a href="/Login/Index?ReturnUrl=/ShoppingCart/Index" id="guestCheckoutBtn" class="btn btn-block btn-primary font-weight-bold my-3 py-3">Alışverişi Tamamla</a>
+            }
+        }
+        else
+        {
+            <button type="button" class="btn btn-block btn-secondary font-weight-bold my-3 py-3" disabled>Sepetiniz Boş</button>
+        }
     </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function () {
-    // Miktar artırma ve azaltma butonlarına tıklama olaylarını bağla
-    $(".btn-plus, .btn-minus").off("click").on("click", function () {
-        var row = $(this).closest("tr");
-        var productId = $(this).data("product-id");
-        var action = $(this).data("action");
-        var quantityInput = row.find(".quantity-input");
-        var currentQuantity = parseInt(quantityInput.val()) || 0;
+        var discountRate = @discountRate;
 
-        // Yeni miktarı hesapla
-        var newQuantity = action === "increase" ? currentQuantity + 1 : currentQuantity - 1;
-        if (newQuantity < 1) return; // Miktar 1'in altına düşmesin
+        function formatTL(val) {
+            return val.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "₺";
+        }
 
-        // AJAX isteği gönder
-        $.ajax({
-            url: "/ShoppingCart/UpdateQuantity",
-            method: "POST",
-            data: {
-                productId: productId,
-                quantity: newQuantity
-            },
-            success: function (response) {
-                // Başarılı olduğunda miktarı ve toplam fiyatı güncelle
-                quantityInput.val(newQuantity);
-                var price = parseFloat(row.find(".align-middle:nth-child(3)").text().replace("₺", "").replace(",", "."));
-                row.find(".total-price").text((newQuantity * price).toFixed(2) + "₺");
+        function recalculateSelectedSummary() {
+    var totalNavbarQty = 0;
+    $(".cart-item-row").each(function () {
+        totalNavbarQty += parseInt($(this).find(".quantity-input").val()) || 0;
+    });
+    $("#navbarBasketCount").text(totalNavbarQty);
+            var checkedBoxes = $(".basket-item-checkbox:checked");
+            var selectedCount = checkedBoxes.length;
+            var total = 0;
 
-                // Sunucudan dönen değerlerle toplamları güncelle
-                $("#productTotal").text(response.total.toFixed(2) + "₺");
-                $("#taxAmount").text(response.tax.toFixed(2) + "₺");
-                $("#shippingFee").text(response.shippingFee.toFixed(2) + "₺");
-                $("#cartTotal").text(response.totalAmount.toFixed(2) + "₺");
+            $("#selectedProductInputs").empty();
 
-                if (response.total > 500 || response.shippingFee === 0) {
-                    $("#shippingNote").text("500₺ ve Üzeri Kargo Bedava (Satıcı Karşılar)");
-                } else {
-                    $("#shippingNote").text("");
-                }
-            },
-            error: function () {
-                alert("Miktar güncellenirken bir hata oluştu.");
+            checkedBoxes.each(function () {
+                var productId = $(this).val();
+                var row = $(this).closest(".cart-item-row");
+                var unitPrice = parseFloat(row.attr("data-price")) || 0;
+                var quantity = parseInt(row.find(".quantity-input").val()) || 0;
+
+                total += unitPrice * quantity;
+                $("#selectedProductInputs").append('<input type="hidden" name="selectedProductIds" value="' + productId + '" />');
+            });
+
+            var discountAmount = discountRate > 0 ? total * (discountRate / 100) : 0;
+            var totalAfterDiscount = total - discountAmount;
+            var includedTax = totalAfterDiscount - (totalAfterDiscount / 1.10);
+            var shippingFee = (selectedCount === 0 || totalAfterDiscount >= 500) ? 0 : 49.90;
+            var finalAmount = totalAfterDiscount + shippingFee;
+
+            $("#selectedProductCountLabel").text("SEÇİLEN ÜRÜNLER (" + selectedCount + ")");
+            $("#productTotal").text(formatTL(total));
+            $("#taxAmount").text(formatTL(includedTax));
+            if ($("#discountAmount").length) {
+                $("#discountAmount").text("-" + formatTL(discountAmount));
             }
+            $("#shippingFee").text(formatTL(shippingFee));
+            $("#cartTotal").text(formatTL(finalAmount));
+
+            if (selectedCount > 0 && totalAfterDiscount >= 500) {
+                $("#freeShippingBadge").html('<i class="fa fa-truck text-warning mr-2"></i><span>500₺ ve Üzeri <strong class="text-white">Kargo Bedava</strong> (Satıcı Karşılar)</span>');
+            } else {
+                var remaining = Math.max(0, 500 - totalAfterDiscount);
+                $("#freeShippingBadge").html('<a href="/ProductList/Index" style="color:#e0e0e0; text-decoration:none;">Kargonuzun bedava olması için <strong class="text-warning">' + formatTL(remaining) + '\'lik</strong> ürün daha ekleyin. <i class="fa fa-angle-right ml-1"></i></a>');
+            }
+
+            if (selectedCount === 0) {
+                $("#completeOrderBtn").prop("disabled", true).removeClass("btn-primary").addClass("btn-secondary").text("Ürün Seçiniz");
+                $("#guestCheckoutBtn").addClass("disabled").css("pointer-events", "none").removeClass("btn-primary").addClass("btn-secondary").text("Ürün Seçiniz");
+            } else {
+                $("#completeOrderBtn").prop("disabled", false).removeClass("btn-secondary").addClass("btn-primary").text("Alışverişi Tamamla");
+                $("#guestCheckoutBtn").removeClass("disabled").css("pointer-events", "auto").removeClass("btn-secondary").addClass("btn-primary").text("Alışverişi Tamamla");
+            }
+        }
+
+        recalculateSelectedSummary();
+
+        $(document).on("change", ".basket-item-checkbox", function () {
+            var allCount = $(".basket-item-checkbox").length;
+            var checkedCount = $(".basket-item-checkbox:checked").length;
+            $("#selectAllCartItems").prop("checked", allCount > 0 && allCount === checkedCount);
+            recalculateSelectedSummary();
+        });
+
+        $(document).on("change", "#selectAllCartItems", function () {
+            var isChecked = $(this).is(":checked");
+            $(".basket-item-checkbox").prop("checked", isChecked);
+            recalculateSelectedSummary();
+        });
+
+        $(document).off("click", ".btn-plus, .btn-minus").on("click", ".btn-plus, .btn-minus", function () {
+            var row = $(this).closest(".cart-item-row");
+            var productId = $(this).data("product-id");
+            var action = $(this).data("action");
+            var quantityInput = row.find(".quantity-input");
+            var currentQuantity = parseInt(quantityInput.val()) || 0;
+
+            var newQuantity = action === "increase" ? currentQuantity + 1 : currentQuantity - 1;
+            if (newQuantity < 1) return;
+
+            $.ajax({
+                url: "/ShoppingCart/UpdateQuantity",
+                method: "POST",
+                data: {
+                    productId: productId,
+                    quantity: newQuantity
+                },
+                success: function () {
+                    quantityInput.val(newQuantity);
+                    row.find(".quantity-display").text(newQuantity);
+
+                    var unitPrice = parseFloat(row.attr("data-price")) || 0;
+                    row.find(".total-price").text(formatTL(newQuantity * unitPrice));
+
+                    // Adet 1 ise çöp kutusu linki, 1'den büyükse azaltma (-) butonu göster
+                    var leftControl = row.find(".btn-qty-left");
+                    var qtyWrapper = row.find(".ms-qty-wrapper");
+
+                    if (newQuantity <= 1) {
+                        leftControl.replaceWith(
+                            '<a href="/ShoppingCart/RemoveBasketItem/' + productId + '" class="ms-qty-btn btn-qty-left" data-action="decrease" data-product-id="' + productId + '" title="Ürünü Kaldır"><i class="fa fa-trash"></i></a>'
+                        );
+                        qtyWrapper.find(".ms-external-delete-btn").remove();
+                    } else {
+                        leftControl.replaceWith(
+                            '<button type="button" class="ms-qty-btn btn-minus btn-qty-left" data-action="decrease" data-product-id="' + productId + '"><i class="fa fa-minus"></i></button>'
+                        );
+                        if (qtyWrapper.find(".ms-external-delete-btn").length === 0) {
+                            qtyWrapper.append(
+                                '<a href="/ShoppingCart/RemoveBasketItem/' + productId + '" class="ms-external-delete-btn" title="Ürünü Sepetten Sil"><i class="far fa-trash-alt"></i></a>'
+                            );
+                        }
+                    }
+
+                    recalculateSelectedSummary();
+                },
+                error: function () {
+                    alert("Miktar güncellenirken bir hata oluştu.");
+                }
+            });
         });
     });
-});
 </script>
